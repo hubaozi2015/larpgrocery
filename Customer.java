@@ -11,6 +11,8 @@ public class Customer {
    private int itemDemand;
    private double budget;
    private int age;
+   private int tip;    // extra tip left by Elon Musk / Mark Zuckerberg
+   private int paid;   // what this customer paid at the checkout in today's real sale
    private Random rand;
 
 
@@ -299,6 +301,10 @@ public class Customer {
    public String getIncident() { return disturbingAction; }
    public String getQuirk() { return funnyShopperQuirk; }
    public int getAge() { return age; }
+   public int getPaid() { return paid; }
+   public void setPaid(int paid) { this.paid = paid; }
+   public int getTip() { return tip; }
+   public void setTip(int tip) { this.tip = tip; }
    public double getBudget() { return budget; }
 }
 

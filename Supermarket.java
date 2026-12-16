@@ -738,15 +738,18 @@ public class Supermarket {
       if (bought > 0) {
           customersServed++;
           lastSpent = spent;
+          customer.setPaid(spent);   // so a screen can show what they paid
           say(GREEN, who + " bought " + bought + (bought == 1 ? " item" : " items") + " for $" + spent + ": " + receipt
                   + (bought < wants ? "  (wanted " + wants + ")" : ""));
           if (customer.getCustomerType().contains("Trillionaire")) {
               int tip = 8 + (int) (Math.random() * 18);
               addIncome(tip);
+              customer.setTip(tip);
               say(GREEN, "   -> " + customer.getFullName() + " left a $" + tip + " tip!");
           } else if (customer.getCustomerType().contains("Multi-Billionaire")) {
               int tip = 2 + (int) (Math.random() * 9);
               addIncome(tip);
+              customer.setTip(tip);
               say(GREEN, "   -> " + customer.getFullName() + " left a $" + tip + " tip!");
           }
       } else if (totalOnShelves() == 0) {

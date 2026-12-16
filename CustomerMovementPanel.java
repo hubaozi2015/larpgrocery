@@ -90,6 +90,9 @@ public class CustomerMovementPanel extends JPanel {
         int pathIndex;
         boolean carryingBasket;
         boolean checkedOut;
+        int payTicks;
+        String payText = "";
+        String tipText = "";
         final Set<Integer> visitedStops = new HashSet<>();
         List<Point> path = Collections.emptyList();
 
@@ -264,6 +267,7 @@ public class CustomerMovementPanel extends JPanel {
     }
 
     private void updateCustomer(CustomerSprite customer) {
+        if (customer.payTicks > 0) customer.payTicks--;
         if (customer.pauseTicks > 0) {
             customer.pauseTicks--;
             if (customer.pauseTicks == 0) planNextLeg(customer);
@@ -309,19 +313,11 @@ public class CustomerMovementPanel extends JPanel {
     private void completeCheckout(CustomerSprite shopper) {
         if (shopper.checkedOut) return;
         shopper.checkedOut = true;
-        Customer profile = shopper.profile;
-        int upper = Math.max(1, profile.getItemDemand() * 8);
-        int requestedSpend = 4 + random.nextInt(upper);
-        if (requestedSpend > profile.getBudget() || !profile.checkoutItems(requestedSpend)) {
-            customersOverBudget++;
-            shopper.carryingBasket = false;
-            return;
-        }
-        int spend = requestedSpend;
-        transactions++;
-        itemsPurchased += Math.max(1, Math.min(profile.getItemDemand(), 1 + spend / 8));
-        totalSales += spend;
-        // Income is added by Supermarket.openStore(); these walking customers are the visual side of that day.
+        int paid = shopper.profile.getPaid();      // the amount from the real day's sale
+        shopper.payText = paid > 0 ? "paid $" + paid : "no sale";
+        int tip = shopper.profile.getTip();         // only the big spenders leave one
+        shopper.tipText = tip > 0 ? "tip +$" + tip : "";
+        shopper.payTicks = 75;
         shopper.carryingBasket = false;
     }
 
@@ -566,10 +562,14 @@ public class CustomerMovementPanel extends JPanel {
 
     /** Small dark label with white text, used above customers and employees. */
     private static void drawNameTag(Graphics2D g, String text, int centerX, int y) {
+        drawTag(g, text, centerX, y, new Color(18, 24, 31, 210));
+    }
+
+    private static void drawTag(Graphics2D g, String text, int centerX, int y, Color background) {
         if (text.length() > 16) text = text.substring(0, 15) + "…";
         g.setFont(new Font("SansSerif", Font.BOLD, 10));
         int width = g.getFontMetrics().stringWidth(text) + 14;
-        g.setColor(new Color(18, 24, 31, 210));
+        g.setColor(background);
         g.fillRoundRect(centerX - width / 2, y, width, 17, 8, 8);
         g.setColor(Color.WHITE);
         drawCentered(g, text, centerX, y + 12);
@@ -592,6 +592,13 @@ public class CustomerMovementPanel extends JPanel {
             g.fillOval(drawX + 72, drawY + 46, 6, 7);
         }
         drawNameTag(g, customer.profile.getFullName(), (int)Math.round(customer.x), drawY + 4);
+        if (customer.payTicks > 0) {   // shown for a couple of seconds after the checkout
+            drawTag(g, customer.payText, (int)Math.round(customer.x), drawY - 16,
+                    customer.payText.startsWith("paid") ? new Color(30, 120, 55, 235) : new Color(150, 50, 40, 235));
+            if (!customer.tipText.isEmpty()) {
+                drawTag(g, customer.tipText, (int)Math.round(customer.x), drawY - 34, new Color(176, 125, 20, 240));
+            }
+        }
     }
 
     private static void drawCentered(Graphics2D g, String text, int centerX, int y) {
