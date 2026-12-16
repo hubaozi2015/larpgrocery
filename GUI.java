@@ -17,6 +17,7 @@ public class GUI extends JFrame implements ActionListener, KeyListener {
    private static final String[] SYMBOLS = {"\uD83C\uDF4E", "\uD83C\uDF4C", "\uD83E\uDD69",
            "\uD83E\uDD5B", "\uD83C\uDF4A", "\uD83C\uDF45", "\uD83C\uDF5E", "\uD83E\uDD5A", "\uD83E\uDD54"};
    static Supermarket game = new Supermarket();
+   private static GUI buyWindow, computerWindow;   // reuse the open one instead of stacking copies
    private JLabel computerHeader, computerStatus;
    private JLabel mailText, applicantText, searchInfo, staffSummary;
    private JButton hireApplicantBtn, declineApplicantBtn, searchEmployeeBtn, bankBtn, autoBuyBtn, autoStockBtn;
@@ -338,6 +339,7 @@ public class GUI extends JFrame implements ActionListener, KeyListener {
 
        this.setDefaultCloseOperation(DISPOSE_ON_CLOSE);
        this.setVisible(true);
+       bringToFront(this);
        this.setFocusable(true);
        this.requestFocusInWindow();
    }
@@ -546,6 +548,7 @@ public class GUI extends JFrame implements ActionListener, KeyListener {
 
        this.setDefaultCloseOperation(DISPOSE_ON_CLOSE);
        this.setVisible(true);
+       bringToFront(this);
 
 
        this.setFocusable(true);
@@ -565,10 +568,16 @@ public class GUI extends JFrame implements ActionListener, KeyListener {
            this.dispose();
            new GUI(true);
        } if (e.getSource() == computer) {
-           new GUI(1.0);
+           if (computerWindow == null || !computerWindow.isDisplayable()) {
+               computerWindow = new GUI(1.0);
+           }
+           bringToFront(computerWindow);
        } if (e.getSource() == TLShelf || e.getSource() == TRShelf || e.getSource() == BLShelf ||
                e.getSource() == BRShelf) {
-           new GUI(1);
+           if (buyWindow == null || !buyWindow.isDisplayable()) {
+               buyWindow = new GUI(1);
+           }
+           bringToFront(buyWindow);
        } if (e.getSource() == apple) {
            cartApple++;
            cart.setText(getCart());
@@ -609,7 +618,9 @@ public class GUI extends JFrame implements ActionListener, KeyListener {
            buyCart();
        } if (e.getSource() == exit) {
            this.dispose();
-           new GUI();
+           if (autoBuyBtn == null) {   // the buy window only closes; the warehouse behind it stays open
+               new GUI();
+           }
        } if (e.getSource() == autoBuyBtn) {
            Market.autoBuy();
            refreshBuyWindow();
@@ -876,6 +887,17 @@ public class GUI extends JFrame implements ActionListener, KeyListener {
                buyRivalButtons[i].setEnabled(Supermarket.getMoney() >= price);
            }
        }
+   }
+
+
+   /** Pop-up windows open in front of the window that launched them. */
+   static void bringToFront(JFrame frame) {
+       SwingUtilities.invokeLater(() -> {
+           frame.setAlwaysOnTop(true);
+           frame.toFront();
+           frame.requestFocus();
+           frame.setAlwaysOnTop(false);
+       });
    }
 
 

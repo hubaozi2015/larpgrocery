@@ -63,6 +63,8 @@ public class CustomerMovementPanel extends JPanel {
     private boolean shopOpen;
     private int dayNumber = 1;
     private int closingTicks;
+    private String payPopup = "", tipPopup = "";   // what the last customer paid, shown above the cashier
+    private int popupTicks;
     private boolean closing;
     private Runnable afterClose;
     private int completedCustomers;
@@ -90,9 +92,6 @@ public class CustomerMovementPanel extends JPanel {
         int pathIndex;
         boolean carryingBasket;
         boolean checkedOut;
-        int payTicks;
-        String payText = "";
-        String tipText = "";
         final Set<Integer> visitedStops = new HashSet<>();
         List<Point> path = Collections.emptyList();
 
@@ -205,19 +204,12 @@ public class CustomerMovementPanel extends JPanel {
         visitorsEntered++;
     }
 
-    /** Closing time: everyone still inside heads for the exit; whenAllGone runs once the store is empty. */
+    /** Closing time: no new customers; whoever is inside finishes shopping, pays and leaves. whenAllGone runs once the store is empty. */
     public void closeShop(Runnable whenAllGone) {
         closing = true;
         closingTicks = 0;
         afterClose = whenAllGone;
-        for (CustomerSprite shopper : customers) {
-            shopper.stage = shopper.shoppingStops + 1;
-            shopper.checkedOut = true;
-            shopper.carryingBasket = false;
-            shopper.path = Collections.emptyList();
-            shopper.pauseTicks = 1;
-        }
-        if (!shopOpen) finishClosing();
+        if (!shopOpen || customers.isEmpty()) finishClosing();
     }
 
     private void finishClosing() {
@@ -258,6 +250,7 @@ public class CustomerMovementPanel extends JPanel {
 
     private void tick() {
         if (!shopOpen) return;
+        if (popupTicks > 0) popupTicks--;
         for (int i = customers.size() - 1; i >= 0; i--) updateCustomer(customers.get(i));
         if (closing && (customers.isEmpty() || ++closingTicks > 2400)) {
             finishClosing();   // everyone left (or, as a safety net, closing has taken about 70 seconds)
@@ -267,7 +260,6 @@ public class CustomerMovementPanel extends JPanel {
     }
 
     private void updateCustomer(CustomerSprite customer) {
-        if (customer.payTicks > 0) customer.payTicks--;
         if (customer.pauseTicks > 0) {
             customer.pauseTicks--;
             if (customer.pauseTicks == 0) planNextLeg(customer);
@@ -314,10 +306,10 @@ public class CustomerMovementPanel extends JPanel {
         if (shopper.checkedOut) return;
         shopper.checkedOut = true;
         int paid = shopper.profile.getPaid();      // the amount from the real day's sale
-        shopper.payText = paid > 0 ? "paid $" + paid : "no sale";
         int tip = shopper.profile.getTip();         // only the big spenders leave one
-        shopper.tipText = tip > 0 ? "tip +$" + tip : "";
-        shopper.payTicks = 75;
+        payPopup = paid > 0 ? "paid $" + paid : "no sale";
+        tipPopup = tip > 0 ? "tip +$" + tip : "";
+        popupTicks = 70;                            // about 2 seconds; the next customer's payment replaces it
         shopper.carryingBasket = false;
     }
 
@@ -494,6 +486,13 @@ public class CustomerMovementPanel extends JPanel {
         if (shopOpen) {
             customers.sort((p, q) -> Double.compare(p.y, q.y));
             for (CustomerSprite customer : customers) paintCustomer(g, customer);
+            if (popupTicks > 0) {   // last checkout, above the cashier and on top of everything
+                drawTag(g, payPopup, 1064, 74,
+                        payPopup.startsWith("paid") ? new Color(30, 120, 55, 240) : new Color(150, 50, 40, 240), 13);
+                if (!tipPopup.isEmpty()) {
+                    drawTag(g, tipPopup, 1064, 51, new Color(176, 125, 20, 245), 13);
+                }
+            }
         }
         g.dispose();
     }
@@ -566,13 +565,17 @@ public class CustomerMovementPanel extends JPanel {
     }
 
     private static void drawTag(Graphics2D g, String text, int centerX, int y, Color background) {
+        drawTag(g, text, centerX, y, background, 10);
+    }
+
+    private static void drawTag(Graphics2D g, String text, int centerX, int y, Color background, int fontSize) {
         if (text.length() > 16) text = text.substring(0, 15) + "…";
-        g.setFont(new Font("SansSerif", Font.BOLD, 10));
+        g.setFont(new Font("SansSerif", Font.BOLD, fontSize));
         int width = g.getFontMetrics().stringWidth(text) + 14;
         g.setColor(background);
-        g.fillRoundRect(centerX - width / 2, y, width, 17, 8, 8);
+        g.fillRoundRect(centerX - width / 2, y, width, fontSize + 7, 8, 8);
         g.setColor(Color.WHITE);
-        drawCentered(g, text, centerX, y + 12);
+        drawCentered(g, text, centerX, y + fontSize + 2);
     }
 
     private void paintCustomer(Graphics2D g, CustomerSprite customer) {
@@ -592,13 +595,6 @@ public class CustomerMovementPanel extends JPanel {
             g.fillOval(drawX + 72, drawY + 46, 6, 7);
         }
         drawNameTag(g, customer.profile.getFullName(), (int)Math.round(customer.x), drawY + 4);
-        if (customer.payTicks > 0) {   // shown for a couple of seconds after the checkout
-            drawTag(g, customer.payText, (int)Math.round(customer.x), drawY - 16,
-                    customer.payText.startsWith("paid") ? new Color(30, 120, 55, 235) : new Color(150, 50, 40, 235));
-            if (!customer.tipText.isEmpty()) {
-                drawTag(g, customer.tipText, (int)Math.round(customer.x), drawY - 34, new Color(176, 125, 20, 240));
-            }
-        }
     }
 
     private static void drawCentered(Graphics2D g, String text, int centerX, int y) {

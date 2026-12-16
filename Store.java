@@ -196,6 +196,7 @@ public class Store extends JFrame implements ActionListener {
        this.add(scrollPane);
        this.setDefaultCloseOperation(DISPOSE_ON_CLOSE);
        this.setVisible(true);
+       GUI.bringToFront(this);
    }
 
 
@@ -266,6 +267,7 @@ public class Store extends JFrame implements ActionListener {
 
        this.setDefaultCloseOperation(DISPOSE_ON_CLOSE);
        this.setVisible(true);
+       GUI.bringToFront(this);
    }
 
 
@@ -362,6 +364,7 @@ public class Store extends JFrame implements ActionListener {
 
        this.setDefaultCloseOperation(DISPOSE_ON_CLOSE);
        this.setVisible(true);
+       GUI.bringToFront(this);
    }
 
 
@@ -586,7 +589,7 @@ public class Store extends JFrame implements ActionListener {
                GUI.game.customerEntered = null;
                String log;
                synchronized (captured) { log = captured.toString(); }
-               // the report appears once the last customers have walked out through the exit
+               // the report appears once the last customers have paid and walked out through the exit
                SwingUtilities.invokeLater(() -> customerOverlay.closeShop(() -> {
                    register.setEnabled(true);
                    Timer pause = new Timer(1500, e -> {   // a moment with the empty store before the report
