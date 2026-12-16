@@ -14,23 +14,15 @@ public class Store extends JFrame implements ActionListener {
    private static boolean upgradedFridge = false, upgradedFoodStuff = false, upgradedProduce = false;
    private static ShelfCard fridgeCard1 = new ShelfCard(Market.shelves[0], new Color(192, 223, 255),
            new Color(229, 241, 255), new Color(213, 250, 255), Color.BLUE);
-   private static ShelfCard fridgeCard2 = new ShelfCard(Market.shelves[0], new Color(192, 223, 255),
-           new Color(229, 241, 255), new Color(213, 250, 255), Color.BLUE);
-
 
    private static ShelfCard foodStuffCard1 = new ShelfCard(Market.shelves[1], new Color(189, 101, 0, 128),
            new Color(149, 76, 0, 192), new Color(120, 66, 0), Color.BLACK);
-   private static ShelfCard foodStuffCard2 = new ShelfCard(Market.shelves[1], new Color(189, 101, 0, 128),
-           new Color(149, 76, 0, 192), new Color(120, 66, 0), Color.BLACK);
-
 
    private static ShelfCard produceCard1 = new ShelfCard(Market.shelves[2], new Color(189, 101, 0, 128),
            new Color(149, 76, 0, 192), new Color(120, 66, 0), Color.BLACK);
-   private static ShelfCard produceCard2 = new ShelfCard(Market.shelves[2], new Color(189, 101, 0, 128),
-           new Color(149, 76, 0, 192), new Color(120, 66, 0), Color.BLACK);
 
-
-   private static JScrollPane fridge, foodStuff, produce;
+   private static ShelfCard fridgeCard2, foodStuffCard2, produceCard2;   // created when the second shelf is bought
+   private JScrollPane shelfPane;
    private static boolean fridgeVisible = false, foodStuffVisible = false, produceVisible = false;
 
 
@@ -132,17 +124,11 @@ public class Store extends JFrame implements ActionListener {
        this.setLayout(null);
 
 
-       JScrollPane scrollPane = new JScrollPane(fridgeCard1);
+       JScrollPane scrollPane = shelfPane = new JScrollPane(fridgeCard());
        scrollPane.setBounds(50, 20, 500, 360);
        scrollPane.setBorder(BorderFactory.createEmptyBorder());
        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
 
-
-       fridge = new JScrollPane(fridgeCard2);
-       fridge.setBounds(50, 20, 500, 360);
-       fridge.setBorder(BorderFactory.createEmptyBorder());
-       fridge.getVerticalScrollBar().setUnitIncrement(16);
-       fridge.setVisible(false);
 
 
        JLabel text = new JLabel("<html>Stock from Inventory:");
@@ -208,7 +194,6 @@ public class Store extends JFrame implements ActionListener {
 
 
        this.add(scrollPane);
-       this.add(fridge);
        this.setDefaultCloseOperation(DISPOSE_ON_CLOSE);
        this.setVisible(true);
    }
@@ -220,17 +205,11 @@ public class Store extends JFrame implements ActionListener {
        this.setLayout(null);
 
 
-       JScrollPane scrollPane = new JScrollPane(foodStuffCard1);
+       JScrollPane scrollPane = shelfPane = new JScrollPane(foodStuffCard());
        scrollPane.setBounds(125, 20, 350, 360);
        scrollPane.setBorder(BorderFactory.createEmptyBorder());
        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
 
-
-       foodStuff = new JScrollPane(foodStuffCard2);
-       foodStuff.setBounds(50, 20, 500, 360);
-       foodStuff.setBorder(BorderFactory.createEmptyBorder());
-       foodStuff.getVerticalScrollBar().setUnitIncrement(16);
-       foodStuff.setVisible(false);
 
 
        JLabel text = new JLabel("<html>Stock from Inventory:</html>");
@@ -283,7 +262,6 @@ public class Store extends JFrame implements ActionListener {
 
 
        this.add(scrollPane);
-       this.add(foodStuff);
 
 
        this.setDefaultCloseOperation(DISPOSE_ON_CLOSE);
@@ -297,17 +275,11 @@ public class Store extends JFrame implements ActionListener {
        this.setLayout(null);
 
 
-       JScrollPane scrollPane = new JScrollPane(produceCard1);
+       JScrollPane scrollPane = shelfPane = new JScrollPane(produceCard());
        scrollPane.setBounds(125, 20, 350, 360);
        scrollPane.setBorder(BorderFactory.createEmptyBorder());
        scrollPane.getVerticalScrollBar().setUnitIncrement(16);
 
-
-       produce = new JScrollPane(produceCard2); // FIXED: Was incorrectly fridgeCard2
-       produce.setBounds(50, 20, 500, 360);
-       produce.setBorder(BorderFactory.createEmptyBorder());
-       produce.getVerticalScrollBar().setUnitIncrement(16);
-       produce.setVisible(false);
 
 
        JLabel text = new JLabel("<html>Stock from Inventory:</html>");
@@ -386,7 +358,6 @@ public class Store extends JFrame implements ActionListener {
 
 
        this.add(scrollPane);
-       this.add(produce);
 
 
        this.setDefaultCloseOperation(DISPOSE_ON_CLOSE);
@@ -408,100 +379,109 @@ public class Store extends JFrame implements ActionListener {
        } if (e.getSource() == produces) {
            new Store('a', 2);
        } if (e.getSource() == milk) {
-           Market.shelves[0].fillShelf("milk");
-           fridgeCard1.refreshCard();
+           fridgeShelf().fillShelf("milk");
+           fridgeCard().refreshCard();
            milkInventory.setText("<html>In inventory:  <font color='orange'>" + Inventory.getMilk() + "</font></html>");
        } if (e.getSource() == beef) {
-           Market.shelves[0].fillShelf("beef");
-           fridgeCard1.refreshCard();
+           fridgeShelf().fillShelf("beef");
+           fridgeCard().refreshCard();
            beefInventory.setText("<html>In inventory:  <font color='orange'>" + Inventory.getBeef() + "</font></html>");
        } if (e.getSource() == eggs) {
-           Market.shelves[0].fillShelf("eggs");
-           fridgeCard1.refreshCard();
+           fridgeShelf().fillShelf("eggs");
+           fridgeCard().refreshCard();
            eggsInventory.setText("<html>In inventory:  <font color='orange'>" + Inventory.getEggs() + "</font></html>");
        } if (e.getSource() == bread) {
-           Market.shelves[1].fillShelf("bread");
-           foodStuffCard1.refreshCard(); // FIXED: Refreshes proper card
+           foodStuffShelf().fillShelf("bread");
+           foodStuffCard().refreshCard(); // FIXED: Refreshes proper card
            breadInventory.setText("<html>In inventory:  <font color='orange'>" + Inventory.getBread() + "</font></html>");
        } if (e.getSource() == potato) {
-           Market.shelves[1].fillShelf("potato");
-           foodStuffCard1.refreshCard(); // FIXED: Refreshes proper card
+           foodStuffShelf().fillShelf("potato");
+           foodStuffCard().refreshCard(); // FIXED: Refreshes proper card
            potatoInventory.setText("<html>In inventory:  <font color='orange'>" + Inventory.getPotato() + "</font></html>");
        } if (e.getSource() == apple) {
-           Market.shelves[2].fillShelf("apple");
-           produceCard1.refreshCard(); // FIXED: Refreshes proper card
+           produceShelf().fillShelf("apple");
+           produceCard().refreshCard(); // FIXED: Refreshes proper card
            appleInventory.setText("<html>In inventory:  <font color='orange'>" + Inventory.getApple() + "</font></html>");
        } if (e.getSource() == banana) {
-           Market.shelves[2].fillShelf("banana");
-           produceCard1.refreshCard(); // FIXED: Refreshes proper card
+           produceShelf().fillShelf("banana");
+           produceCard().refreshCard(); // FIXED: Refreshes proper card
            bananaInventory.setText("<html>In inventory:  <font color='orange'>" + Inventory.getBanana() + "</font></html>");
        } if (e.getSource() == orange) {
-           Market.shelves[2].fillShelf("orange");
-           produceCard1.refreshCard(); // FIXED: Refreshes proper card
+           produceShelf().fillShelf("orange");
+           produceCard().refreshCard(); // FIXED: Refreshes proper card
            orangeInventory.setText("<html>In inventory:  <font color='orange'>" + Inventory.getOrange() + "</font></html>");
        } if (e.getSource() == tomato) {
-           Market.shelves[2].fillShelf("tomato");
-           produceCard1.refreshCard(); // FIXED: Refreshes proper card
+           produceShelf().fillShelf("tomato");
+           produceCard().refreshCard(); // FIXED: Refreshes proper card
            tomatoInventory.setText("<html>In inventory:  <font color='orange'>" + Inventory.getTomato() + "</font></html>");
        } if (e.getSource() == fridgeRemove) {
-           if (fridgeVisible) {
-               Market.shelves[3].clearShelf();
-           } else {
-               Market.shelves[0].clearShelf();
-           }
+           fridgeShelf().clearShelf();
+           fridgeCard().refreshCard();
+           refreshInventoryLabels();
        } if (e.getSource() == fridgeUpgrade) {
            if (upgradedFridge) {
-               if (fridgeVisible) {
-                   fridge.setVisible(false);
-                   fridgeVisible = false;
-               } else {
-                   fridge.setVisible(true);
-                   fridgeVisible = true;
-               }
+               fridgeVisible = !fridgeVisible;
+               shelfPane.setViewportView(fridgeCard());
            } else if (Supermarket.getMoney() >= 100) {
-               fridgeUpgrade.setText("Swap shelves");
                Supermarket.setMoney(Supermarket.getMoney() - 100);
+               Market.shelves[3] = new Shelf("Shelf 4");
+               fridgeCard2 = new ShelfCard(Market.shelves[3], new Color(192, 223, 255),
+                       new Color(229, 241, 255), new Color(213, 250, 255), Color.BLUE);
                upgradedFridge = true;
+               fridgeUpgrade.setText("Swap shelves");
            }
        } if (e.getSource() == foodStuffRemove) {
-           if (foodStuffVisible) {
-               Market.shelves[4].clearShelf();
-           } else {
-               Market.shelves[1].clearShelf();
-           }
+           foodStuffShelf().clearShelf();
+           foodStuffCard().refreshCard();
+           refreshInventoryLabels();
        } if (e.getSource() == foodStuffUpgrade) {
            if (upgradedFoodStuff) {
-               if (foodStuffVisible) {
-                   foodStuff.setVisible(false);
-                   foodStuffVisible = false;
-               } else {
-                   foodStuff.setVisible(true);
-                   foodStuffVisible = true;
-               }
+               foodStuffVisible = !foodStuffVisible;
+               shelfPane.setViewportView(foodStuffCard());
            } else if (Supermarket.getMoney() >= 100) {
-               foodStuffUpgrade.setText("Swap shelves");
                Supermarket.setMoney(Supermarket.getMoney() - 100);
+               Market.shelves[4] = new Shelf("Shelf 5");
+               foodStuffCard2 = new ShelfCard(Market.shelves[4], new Color(189, 101, 0, 128),
+                       new Color(149, 76, 0, 192), new Color(120, 66, 0), Color.BLACK);
                upgradedFoodStuff = true;
+               foodStuffUpgrade.setText("Swap shelves");
            }
        } if (e.getSource() == produceRemove) {
-           if (produceVisible) {
-               Market.shelves[5].clearShelf();
-           } else {
-               Market.shelves[2].clearShelf();
-           }
+           produceShelf().clearShelf();
+           produceCard().refreshCard();
+           refreshInventoryLabels();
        } if (e.getSource() == produceUpgrade) {
            if (upgradedProduce) {
-               if (produceVisible) {
-                   produce.setVisible(false);
-                   produceVisible = false;
-               } else {
-                   produce.setVisible(true);
-                   produceVisible = true;
-               }
+               produceVisible = !produceVisible;
+               shelfPane.setViewportView(produceCard());
            } else if (Supermarket.getMoney() >= 100) {
-               produceUpgrade.setText("Swap shelves");
                Supermarket.setMoney(Supermarket.getMoney() - 100);
+               Market.shelves[5] = new Shelf("Shelf 6");
+               produceCard2 = new ShelfCard(Market.shelves[5], new Color(189, 101, 0, 128),
+                       new Color(149, 76, 0, 192), new Color(120, 66, 0), Color.BLACK);
                upgradedProduce = true;
+               produceUpgrade.setText("Swap shelves");
+           }
+       }
+   }
+
+
+   // Each area has a first shelf (0, 1, 2) and an optional second one (3, 4, 5); "Visible" means the second is showing.
+   private static Shelf fridgeShelf() { return Market.shelves[fridgeVisible ? 3 : 0]; }
+   private static Shelf foodStuffShelf() { return Market.shelves[foodStuffVisible ? 4 : 1]; }
+   private static Shelf produceShelf() { return Market.shelves[produceVisible ? 5 : 2]; }
+   private static ShelfCard fridgeCard() { return fridgeVisible ? fridgeCard2 : fridgeCard1; }
+   private static ShelfCard foodStuffCard() { return foodStuffVisible ? foodStuffCard2 : foodStuffCard1; }
+   private static ShelfCard produceCard() { return produceVisible ? produceCard2 : produceCard1; }
+
+
+   private void refreshInventoryLabels() {
+       JLabel[] labels = {appleInventory, bananaInventory, beefInventory, milkInventory, orangeInventory,
+               tomatoInventory, breadInventory, eggsInventory, potatoInventory};
+       int[] have = Inventory.getInventory();
+       for (int i = 0; i < labels.length; i++) {
+           if (labels[i] != null) {
+               labels[i].setText("<html>In inventory:  <font color='orange'>" + have[i] + "</font></html>");
            }
        }
    }
