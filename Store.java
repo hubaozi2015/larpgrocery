@@ -549,9 +549,12 @@ public class Store extends JFrame implements ActionListener {
                root.add(book);
                root.add(Box.createVerticalStrut(6));
            }
-           root.add(new JLabel("<html>One ad runs for one day, the next time you open.<br>Prices change a little every day.</html>"));
+           root.add(new JLabel("<html><center>One ad runs for one day, the next time you open.<br>Prices change a little every day.</center></html>"));
        }
 
+       for (Component part : root.getComponents()) {
+           ((JComponent) part).setAlignmentX(Component.CENTER_ALIGNMENT);
+       }
        dialog.setContentPane(root);
        dialog.pack();
        dialog.setLocationRelativeTo(this);
