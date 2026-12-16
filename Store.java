@@ -124,6 +124,7 @@ public class Store extends JFrame implements ActionListener {
        this.setLayout(null);
 
 
+       fridgeCard().refreshCard();   // the shelf may have changed since this card was last drawn (auto-stock, a day of sales)
        JScrollPane scrollPane = shelfPane = new JScrollPane(fridgeCard());
        scrollPane.setBounds(50, 20, 500, 360);
        scrollPane.setBorder(BorderFactory.createEmptyBorder());
@@ -206,6 +207,7 @@ public class Store extends JFrame implements ActionListener {
        this.setLayout(null);
 
 
+       foodStuffCard().refreshCard();   // the shelf may have changed since this card was last drawn (auto-stock, a day of sales)
        JScrollPane scrollPane = shelfPane = new JScrollPane(foodStuffCard());
        scrollPane.setBounds(125, 20, 350, 360);
        scrollPane.setBorder(BorderFactory.createEmptyBorder());
@@ -277,6 +279,7 @@ public class Store extends JFrame implements ActionListener {
        this.setLayout(null);
 
 
+       produceCard().refreshCard();   // the shelf may have changed since this card was last drawn (auto-stock, a day of sales)
        JScrollPane scrollPane = shelfPane = new JScrollPane(produceCard());
        scrollPane.setBounds(125, 20, 350, 360);
        scrollPane.setBorder(BorderFactory.createEmptyBorder());
