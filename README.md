@@ -1,9 +1,5 @@
 # larpgrocery
-Project made by Andy(me), Kavin, Neel! 
-
-A grocery store tycoon game written in Java for our ICS3UR group project. Run your own supermarket: buy stock, fill shelves, hire staff, serve customers, and buy out three rival supermarkets before you go broke.
-
-You can play it in the **console** or in a **window** (Swing GUI). 
+Three people making a grocery game, it's great! 
 
 ## Goal
 
