@@ -316,6 +316,9 @@ public class Supermarket {
       }
       randomEvent();
       for (int i = 0; i < customers.length; i++) {
+          if (customerEntered != null) {
+              customerEntered.accept(customers[i]);   // lets a screen show this customer walking in
+          }
           System.out.print((i + 1) + "/" + customers.length + "  ");
           boolean scared = sceneInLine && i < capacity;
           sceneInLine = false;
@@ -1242,6 +1245,7 @@ public class Supermarket {
   // return -1 for invalid input
   // when set (by the Swing screens), decisions are asked through this instead of the console
   public java.util.function.IntSupplier inputOverride = null;
+  public java.util.function.Consumer<Customer> customerEntered = null;
   public int readUserInput() {
       if (inputOverride != null) {
           return inputOverride.getAsInt();

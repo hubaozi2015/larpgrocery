@@ -575,21 +575,27 @@ public class Store extends JFrame implements ActionListener {
            return answer[0] == 0 ? 1 : 0;
        };
 
+       GUI.game.customerEntered = shopper -> SwingUtilities.invokeLater(() -> customerOverlay.addCustomer(shopper));
+
        new Thread(() -> {
            try {
                GUI.game.openStoreWithInterest();
            } finally {
                System.setOut(realOut);
                GUI.game.inputOverride = null;
+               GUI.game.customerEntered = null;
                String log;
                synchronized (captured) { log = captured.toString(); }
-               SwingUtilities.invokeLater(() -> {
-                   customerOverlay.setShopOpen(false);
-                   customerOverlay.endDay();
+               // the report appears once the last customers have walked out through the exit
+               SwingUtilities.invokeLater(() -> customerOverlay.closeShop(() -> {
                    register.setEnabled(true);
-                   showDayReport(log);
-                   GUI.checkGameEnd(this);
-               });
+                   Timer pause = new Timer(1500, e -> {   // a moment with the empty store before the report
+                       showDayReport(log);
+                       GUI.checkGameEnd(this);
+                   });
+                   pause.setRepeats(false);
+                   pause.start();
+               }));
            }
        }, "store-day").start();
    }

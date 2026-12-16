@@ -23,9 +23,9 @@ public class CustomerMovementPanel extends JPanel {
     static final int MAP_WIDTH = 1264;
     static final int MAP_HEIGHT = 667;
     private static final int CELL_SIZE = 16;
+    private static final int MAX_CUSTOMERS_ON_SCREEN = 8;
     private static final int GRID_COLUMNS = MAP_WIDTH / CELL_SIZE;
     private static final int GRID_ROWS = MAP_HEIGHT / CELL_SIZE;
-    private static final int MAX_CUSTOMERS_AT_ONCE = 2;
 
     // Collision rectangles were laid over the shelves and fixtures in the latest Store.png.
     private static final Rectangle[] BLOCKED_AREAS = {
@@ -42,7 +42,7 @@ public class CustomerMovementPanel extends JPanel {
             new Rectangle(580, 234, 630, 28),   // lane under the fridge, in front of the register
             new Rectangle(580, 425, 612, 191),  // floor of the lower right room
             new Rectangle(470, 486, 110, 62),   // doorway to the produce room
-            new Rectangle(1100, 160, 112, 74)   // mat in front of the exit door
+            new Rectangle(1100, 130, 112, 104)  // floor and mat in front of the exit door
     };
 
     private static final Point ENTRANCE = new Point(645, 610);
@@ -62,7 +62,9 @@ public class CustomerMovementPanel extends JPanel {
     private boolean spriteSheetLoaded;
     private boolean shopOpen;
     private int dayNumber = 1;
-    private int spawnWaitTicks;
+    private int closingTicks;
+    private boolean closing;
+    private Runnable afterClose;
     private int completedCustomers;
     private int visitorsEntered;
     private int groupsEntered;
@@ -176,17 +178,54 @@ public class CustomerMovementPanel extends JPanel {
         });
     }
 
-    /** Customers are created only after the store is opened. Closing pauses movement and arrivals. */
+    /** Customers are added (addCustomer) only while the store is open. */
     public void setShopOpen(boolean open) {
         if (shopOpen == open) return;
         shopOpen = open;
+        closing = false;
         if (shopOpen) {
-            if (customers.isEmpty()) spawnGroup();
             timer.start();
         } else {
             timer.stop();
         }
         repaint();
+    }
+
+    /** A customer from the real day walks in at the entrance and shops with their own profile. */
+    public void addCustomer(Customer profile) {
+        if (!shopOpen || closing || customers.size() >= MAX_CUSTOMERS_ON_SCREEN) return;   // a full store: this one isn't drawn
+        CustomerSprite shopper = new CustomerSprite(profile,
+                ENTRANCE.x + random.nextInt(61) - 30, ENTRANCE.y,
+                3.15 + random.nextDouble() * 0.975, 2 + random.nextInt(2));
+        shopper.pauseTicks = 1;
+        customers.add(shopper);
+        visitorsEntered++;
+    }
+
+    /** Closing time: everyone still inside heads for the exit; whenAllGone runs once the store is empty. */
+    public void closeShop(Runnable whenAllGone) {
+        closing = true;
+        closingTicks = 0;
+        afterClose = whenAllGone;
+        for (CustomerSprite shopper : customers) {
+            shopper.stage = shopper.shoppingStops + 1;
+            shopper.checkedOut = true;
+            shopper.carryingBasket = false;
+            shopper.path = Collections.emptyList();
+            shopper.pauseTicks = 1;
+        }
+        if (!shopOpen) finishClosing();
+    }
+
+    private void finishClosing() {
+        closing = false;
+        shopOpen = false;
+        timer.stop();
+        customers.clear();
+        repaint();
+        Runnable done = afterClose;
+        afterClose = null;
+        if (done != null) done.run();
     }
 
     public boolean isShopOpen() { return shopOpen; }
@@ -210,38 +249,18 @@ public class CustomerMovementPanel extends JPanel {
         itemsPurchased = 0;
         customersOverBudget = 0;
         totalSales = 0;
-        spawnWaitTicks = 0;
         repaint();
         return result;
     }
 
     private void tick() {
         if (!shopOpen) return;
-        if (customers.isEmpty()) {
-            if (spawnWaitTicks > 0) spawnWaitTicks--;
-            else spawnGroup();
-        }
         for (int i = customers.size() - 1; i >= 0; i--) updateCustomer(customers.get(i));
+        if (closing && (customers.isEmpty() || ++closingTicks > 2400)) {
+            finishClosing();   // everyone left (or, as a safety net, closing has taken about 70 seconds)
+            return;
+        }
         repaint();
-    }
-
-    private void spawnGroup() {
-        int groupSize = 1 + random.nextInt(MAX_CUSTOMERS_AT_ONCE);
-        groupsEntered++;
-        for (int i = 0; i < groupSize; i++) {
-            Customer model = new Customer();
-            // Keep paired arrivals visually separate so the enlarged sprites do not overlap.
-            double offset = (i - (groupSize - 1) / 2.0) * 112.0;
-            CustomerSprite shopper = new CustomerSprite(model,
-                    ENTRANCE.x + offset, ENTRANCE.y,
-                    2.1 + random.nextDouble() * 0.65, 2 + random.nextInt(2));
-            shopper.pauseTicks = 1 + i * 10;
-            customers.add(shopper);
-            visitorsEntered++;
-        }
-        if (customers.size() > MAX_CUSTOMERS_AT_ONCE) {
-            throw new IllegalStateException("The store must never have more than two active customers.");
-        }
     }
 
     private void updateCustomer(CustomerSprite customer) {
@@ -276,15 +295,14 @@ public class CustomerMovementPanel extends JPanel {
     private void arriveAtDestination(CustomerSprite customer) {
         if (customer.stage < customer.shoppingStops) {
             customer.stage++;
-            customer.pauseTicks = 24 + random.nextInt(26);
+            customer.pauseTicks = 6 + random.nextInt(12);
         } else if (customer.stage == customer.shoppingStops) {
             completeCheckout(customer);
             customer.stage++;
-            customer.pauseTicks = 16;
+            customer.pauseTicks = 8;
         } else {
             completedCustomers++;
             customers.remove(customer);
-            if (customers.isEmpty()) spawnWaitTicks = 42 + random.nextInt(58);
         }
     }
 
@@ -322,7 +340,14 @@ public class CustomerMovementPanel extends JPanel {
         }
         customer.path = findPath(new Point((int)Math.round(customer.x), (int)Math.round(customer.y)), destination);
         customer.pathIndex = 0;
-        if (customer.path.isEmpty()) customer.pauseTicks = 6;
+        if (customer.path.isEmpty()) {
+            if (customer.stage > customer.shoppingStops) {
+                customers.remove(customer);    // already at the exit
+            } else {
+                customer.stage++;              // can't reach this stop: skip it
+                customer.pauseTicks = 6;
+            }
+        }
     }
 
     private CustomerSprite customerAt(int componentX, int componentY) {
@@ -462,7 +487,6 @@ public class CustomerMovementPanel extends JPanel {
         return !findPath(ENTRANCE, CHECKOUT).isEmpty()
                 && !findPath(CHECKOUT, EXIT).isEmpty();
     }
-    static int maxCustomersAtOnceForTest() { return MAX_CUSTOMERS_AT_ONCE; }
     private static int clamp(int value, int min, int max) { return Math.max(min, Math.min(max, value)); }
 
     @Override protected void paintComponent(Graphics graphics) {
@@ -472,6 +496,7 @@ public class CustomerMovementPanel extends JPanel {
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
         paintStoreStaff(g);
         if (shopOpen) {
+            customers.sort((p, q) -> Double.compare(p.y, q.y));
             for (CustomerSprite customer : customers) paintCustomer(g, customer);
         }
         g.dispose();
